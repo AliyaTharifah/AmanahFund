@@ -109,7 +109,7 @@ class Security
     {
         $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
         $xhr = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
-        return str_contains($accept, 'application/json') || strtolower($xhr) === 'xmlhttprequest';
+        return strpos($accept, 'application/json') !== false || strtolower($xhr) === 'xmlhttprequest';
     }
 
     public static function clientIp(): string
@@ -203,7 +203,7 @@ function asset(string $path): string
     return BASE_PATH_URL . '/' . ltrim($path, '/');
 }
 
-function formatRupiah(float|int|string $amount): string
+function formatRupiah($amount): string
 {
     return 'Rp ' . number_format((float) $amount, 0, ',', '.');
 }
@@ -233,38 +233,43 @@ function formatDateIndo(?string $dateStr, bool $withTime = false): string
 
 function statusBadgeHtml(string $status): string
 {
-    return match ($status) {
-        'verified', 'approved', 'completed', 'active' =>
-            '<span class="badge badge-af-success">' . e(statusLabel($status)) . '</span>',
-        'pending' =>
-            '<span class="badge badge-af-warning">' . e(statusLabel($status)) . '</span>',
-        'rejected', 'inactive' =>
-            '<span class="badge badge-af-danger">' . e(statusLabel($status)) . '</span>',
-        default =>
-            '<span class="badge bg-secondary-subtle text-secondary">' . e($status) . '</span>',
-    };
+    $label = e(statusLabel($status));
+    switch ($status) {
+        case 'verified':
+        case 'approved':
+        case 'completed':
+        case 'active':
+            return '<span class="badge badge-af-success">' . $label . '</span>';
+        case 'pending':
+            return '<span class="badge badge-af-warning">' . $label . '</span>';
+        case 'rejected':
+        case 'inactive':
+            return '<span class="badge badge-af-danger">' . $label . '</span>';
+        default:
+            return '<span class="badge bg-secondary-subtle text-secondary">' . e($status) . '</span>';
+    }
 }
 
 function statusLabel(string $status): string
 {
-    return match ($status) {
-        'pending'   => 'Menunggu Verifikasi',
-        'verified'  => 'Terverifikasi',
-        'rejected'  => 'Ditolak',
-        'active'    => 'Aktif',
-        'inactive'  => 'Nonaktif',
-        'completed' => 'Selesai',
-        'approved'  => 'Disetujui',
-        default     => ucfirst($status),
-    };
+    switch ($status) {
+        case 'pending':   return 'Menunggu Verifikasi';
+        case 'verified':  return 'Terverifikasi';
+        case 'rejected':  return 'Ditolak';
+        case 'active':    return 'Aktif';
+        case 'inactive':  return 'Nonaktif';
+        case 'completed': return 'Selesai';
+        case 'approved':  return 'Disetujui';
+        default:          return ucfirst($status);
+    }
 }
 
 function roleLabel(string $role): string
 {
-    return match ($role) {
-        'super_admin'     => 'Super Admin / Bendahara DKM',
-        'staff_publikasi' => 'Staff Publikasi DKM',
-        'donor'           => 'Donatur',
-        default           => ucfirst($role),
-    };
+    switch ($role) {
+        case 'super_admin':     return 'Super Admin / Bendahara DKM';
+        case 'staff_publikasi': return 'Staff Publikasi DKM';
+        case 'donor':           return 'Donatur';
+        default:                return ucfirst($role);
+    }
 }

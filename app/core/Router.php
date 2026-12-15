@@ -31,9 +31,9 @@ class Router
         $path = parse_url($requestUri, PHP_URL_PATH) ?: '/';
 
         // Hapus prefix base path (misal /AmanahFund/public atau /AmanahFund)
-        if (BASE_PATH_URL !== '' && str_starts_with($path, BASE_PATH_URL)) {
+        if (BASE_PATH_URL !== '' && strpos($path, BASE_PATH_URL) === 0) {
             $path = substr($path, strlen(BASE_PATH_URL));
-        } elseif (str_starts_with($path, '/AmanahFund')) {
+        } elseif (strpos($path, '/AmanahFund') === 0) {
             $path = substr($path, strlen('/AmanahFund'));
         }
 

@@ -23,7 +23,7 @@ function loadEnvFile(string $envPath): void
 
     foreach ($lines as $line) {
         $trimmed = trim($line);
-        if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+        if ($trimmed === '' || strpos($trimmed, '#') === 0) {
             continue;
         }
 
@@ -35,8 +35,10 @@ function loadEnvFile(string $envPath): void
         $key = trim(substr($trimmed, 0, $eqPos));
         $val = trim(substr($trimmed, $eqPos + 1));
 
-        if ((str_starts_with($val, '"') && str_ends_with($val, '"')) ||
-            (str_starts_with($val, "'") && str_ends_with($val, "'"))) {
+        $firstChar = substr($val, 0, 1);
+        $lastChar  = substr($val, -1);
+        if (($firstChar === '"' && $lastChar === '"') ||
+            ($firstChar === "'" && $lastChar === "'")) {
             $val = substr($val, 1, -1);
         }
 
@@ -59,14 +61,22 @@ define('APP_NAME', envVal('APP_NAME', 'AmanahFund'));
 define('APP_ENV', envVal('APP_ENV', 'local'));
 define('APP_DEBUG', filter_var(envVal('APP_DEBUG', 'true'), FILTER_VALIDATE_BOOLEAN));
 
-// Deteksi Base URL secara dinamis agar berjalan baik di XAMPP (/AmanahFund/public) maupun php -S
-$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-$baseDir = str_replace('\\', '/', dirname($scriptName));
-$baseDir = rtrim($baseDir, '/');
-if ($baseDir === '.' || $baseDir === '/') {
-    $baseDir = '';
+// BASE_PATH_URL: prefix path URL sebelum route (tanpa trailing slash).
+// Di InfinityFree set APP_BASE_URL= (kosong) karena file diupload langsung ke public_html.
+// Di XAMPP lokal set APP_BASE_URL=/AmanahFund/public
+// Jika APP_BASE_URL tidak diset di .env, fallback ke deteksi otomatis.
+$_appBaseUrlEnv = envVal('APP_BASE_URL', '__auto__');
+if ($_appBaseUrlEnv !== '__auto__') {
+    define('BASE_PATH_URL', rtrim($_appBaseUrlEnv, '/'));
+} else {
+    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+    $baseDir = str_replace('\\', '/', dirname($scriptName));
+    $baseDir = rtrim($baseDir, '/');
+    if ($baseDir === '.' || $baseDir === '/') {
+        $baseDir = '';
+    }
+    define('BASE_PATH_URL', $baseDir);
 }
-define('BASE_PATH_URL', $baseDir);
 
 define('DB_HOST', envVal('DB_HOST', '127.0.0.1'));
 define('DB_PORT', envVal('DB_PORT', '3306'));

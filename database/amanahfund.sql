@@ -1,15 +1,3 @@
--- =============================================================================
--- AmanahFund Database Schema & Seed Data
--- Aplikasi Pengelolaan Donasi Masjid Berbasis Privacy by Design & Digital Amanah
--- Target RDBMS: MySQL 8.0+ / MariaDB 10.4+ (XAMPP)
--- =============================================================================
-
-CREATE DATABASE IF NOT EXISTS `amanahfund`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE `amanahfund`;
-
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `audit_logs`;
@@ -23,11 +11,6 @@ DROP TABLE IF EXISTS `users`;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- -----------------------------------------------------------------------------
--- 1. Tabel users
--- Menyimpan akun Donatur, Staff Publikasi, dan Super Admin.
--- Kolom deleted_at mendukung soft-delete/anonimisasi (Right to Erasure).
--- -----------------------------------------------------------------------------
 CREATE TABLE `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(120) NOT NULL,
@@ -46,11 +29,6 @@ CREATE TABLE `users` (
   KEY `idx_users_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 2. Tabel encryption_public_keys
--- Menyimpan HANYA Public Key RSA-OAEP milik Admin untuk enkripsi catatan privat
--- di sisi browser (Web Crypto API). Private Key TIDAK PERNAH disimpan di server/DB.
--- -----------------------------------------------------------------------------
 CREATE TABLE `encryption_public_keys` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `admin_user_id` INT UNSIGNED NOT NULL,
@@ -66,10 +44,6 @@ CREATE TABLE `encryption_public_keys` (
   CONSTRAINT `fk_epk_admin` FOREIGN KEY (`admin_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 3. Tabel donation_programs
--- Menyimpan program penggalangan dana masjid.
--- -----------------------------------------------------------------------------
 CREATE TABLE `donation_programs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `title` VARCHAR(180) NOT NULL,
@@ -90,11 +64,6 @@ CREATE TABLE `donation_programs` (
   CONSTRAINT `fk_programs_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 4. Tabel donations
--- Menyimpan transaksi donasi. Catatan privat/doa disimpan sebagai ciphertext
--- (AES-256-GCM + RSA-OAEP-256) pada kolom encrypted_note.
--- -----------------------------------------------------------------------------
 CREATE TABLE `donations` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `reference_code` VARCHAR(32) NOT NULL,
@@ -118,10 +87,6 @@ CREATE TABLE `donations` (
   CONSTRAINT `fk_donations_program` FOREIGN KEY (`program_id`) REFERENCES `donation_programs` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 5. Tabel payment_proofs
--- Menyimpan metadata bukti transfer simulasi dan admin pemverifikasi.
--- -----------------------------------------------------------------------------
 CREATE TABLE `payment_proofs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `donation_id` INT UNSIGNED NOT NULL,
@@ -140,10 +105,6 @@ CREATE TABLE `payment_proofs` (
   CONSTRAINT `fk_proofs_verifier` FOREIGN KEY (`verified_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 6. Tabel fund_distributions
--- Menyimpan catatan penyaluran dana masjid untuk transparansi publik.
--- -----------------------------------------------------------------------------
 CREATE TABLE `fund_distributions` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `program_id` INT UNSIGNED NOT NULL,
@@ -164,10 +125,6 @@ CREATE TABLE `fund_distributions` (
   CONSTRAINT `fk_dist_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 7. Tabel privacy_requests
--- Menyimpan riwayat permintaan ekspor data dan pengajuan penghapusan/anonimisasi akun.
--- -----------------------------------------------------------------------------
 CREATE TABLE `privacy_requests` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id` INT UNSIGNED NOT NULL,
@@ -187,10 +144,6 @@ CREATE TABLE `privacy_requests` (
   CONSTRAINT `fk_pr_processor` FOREIGN KEY (`processed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- -----------------------------------------------------------------------------
--- 8. Tabel audit_logs
--- Mencatat aktivitas administratif penting tanpa menyimpan password/token/data sensitif.
--- -----------------------------------------------------------------------------
 CREATE TABLE `audit_logs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id` INT UNSIGNED NULL DEFAULT NULL,
@@ -208,15 +161,6 @@ CREATE TABLE `audit_logs` (
   CONSTRAINT `fk_audit_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =============================================================================
--- SEED DATA DUMMY KONSISTEN
--- Password demo (didokumentasikan pada README.md):
---   admin@amanahfund.test       : AdminAmanah2026!
---   staff@amanahfund.test       : StaffAmanah2026!
---   donatur@amanahfund.test     : DonaturAmanah2026!
---   siti.aisyah@amanahfund.test : DonaturAmanah2026!
---   budi.santoso@amanahfund.test: DonaturAmanah2026!
--- =============================================================================
 
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `phone`, `role`, `is_anon_default`, `is_anonymized`, `deleted_at`, `created_at`) VALUES
 (1, 'H. Ridwan Hakim (Ketua DKM)', 'admin@amanahfund.test', '$2y$10$BPp8ilapF9eskXD67/QlNODrKJVQvO76qxxMOyqF6fx2XtGcpdN/q', '081200001001', 'super_admin', 0, 0, NULL, '2026-11-01 08:00:00'),
